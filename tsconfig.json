@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noFallthroughCasesInSwitch": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["vite/client"],
+    "paths": {
+      "components/*": ["./src/components/*"],
+      "routes/*": ["./src/routes/*"],
+      "localStorage/*": ["./src/localStorage/*"],
+      "store": ["./src/store/index.ts"],
+      "store/*": ["./src/store/*"],
+      "assets/*": ["./src/assets/*"],
+      "utils": ["./src/utils.ts"],
+      "consts": ["./src/consts.ts"],
+      "types": ["./src/types.ts"]
+    }
+  },
+  "include": ["src"]
+}

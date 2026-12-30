@@ -5,13 +5,14 @@
 **SIPacker** is an online editor for SIGame (Своя Игра / "Own Game") question packs. It allows users to create, edit, import, and export `.siq` pack files for the SIGame engine by Vladimir Khil.
 
 - **Stack:** React 18, Redux Toolkit, MUI v7, Formik, Dexie, JSZip, react-router-dom v6, @dnd-kit
-- **Build tool:** Vite 7 + vite-plugin-pwa + vite-plugin-node-polyfills
+- **Build tool:** Vite 7 + vite-plugin-pwa
+- **Package manager:** Bun (`bun.lock`, version pinned in `packageManager`)
 - **Styling:** SCSS Modules + MUI Emotion
-- **Language:** Russian UI, JavaScript (no TypeScript)
+- **Language:** Russian UI, TypeScript in `strict` mode
 
 ## Data Model
 
-Pack state (stored in Redux + persisted to IndexedDB via `localPacks.js`):
+Pack state (stored in Redux + persisted to IndexedDB via `localPacks.ts`):
 
 ```
 pack {
@@ -43,7 +44,7 @@ Files are stored separately in IndexedDB (`files` table), keyed by `fileURI` (a 
 
 ---
 
-## Key Utilities (`src/utils.js`)
+## Key Utilities (`src/utils.ts`)
 
 | Export | Purpose |
 |---|---|
@@ -56,7 +57,6 @@ Files are stored separately in IndexedDB (`files` table), keyed by `fileURI` (a 
 | `hasScenarioInEachQuestion(pack)` | Validation helper |
 | `filesize(size)` | Format bytes with Russian unit symbols (uses filesize v10) |
 | `formatDate(dateTime)` | Format timestamp in Russian locale |
-| `useEventListener(event, handler, el)` | Safe event listener hook |
 | `extensionsMimeTypes` | Extension → MIME type map |
 | `generateWaveform(w, h, url)` | Render audio waveform to Blob via canvas |
 | `blockedByCors(url)` | Check if URL is blocked by CORS |
@@ -65,14 +65,14 @@ Files are stored separately in IndexedDB (`files` table), keyed by `fileURI` (a 
 
 ## Redux Store (`src/store/`)
 
-The store uses **Redux Toolkit** (`configureStore`). All components use `useSelector` / `useDispatch` hooks — `connect()` is no longer used anywhere.
+The store uses **Redux Toolkit** (`configureStore`). Components use typed hooks from `store/hooks.ts`: `useAppSelector`, `useAppDispatch` and `usePack()` (the open pack; only inside `/pack/:packUUID` routes) — `connect()` is no longer used anywhere.
 
 | Slice file | Actions exported |
 |---|---|
-| `packSlice.js` | `loadPack(pack)` |
-| `dashboardSlice.js` | `setUploading(uploadingArray)` |
-| `fileRenderingSlice.js` | `fileRenderingStarted({ fileURI, callback })`, `fileRenderingStopped({ fileURI })`, `fileUnlinked({ fileURI })`, `setFileUnlinkCallback({ fileURI, callback })` |
-| `menuSlice.js` | `setPosition([x, y] \| null)` |
+| `packSlice.ts` | `loadPack(pack)` |
+| `dashboardSlice.ts` | `setUploading(uploadingArray)` |
+| `fileRenderingSlice.ts` | `fileRenderingStarted({ fileURI, callback })`, `fileRenderingStopped({ fileURI })`, `fileUnlinked({ fileURI })`, `setFileUnlinkCallback({ fileURI, callback })` |
+| `menuSlice.ts` | `setPosition([x, y] \| null)` |
 
 > **Note:** `fileRenderingSlice` uses `createAction` + `createReducer` (not `createSlice`) because the state stores function callbacks, which Immer cannot proxy. `serializableCheck` is disabled in `configureStore` for the same reason.
 
@@ -91,9 +91,9 @@ store {
 
 ## Pack Generation & Parsing
 
-- **`localStorage/packGenerator/index.js`** — `generate(pack)` serializes Redux pack state into a `.siq` ZIP (JSZip), validates it via `check(pack)`, and resolves all file references. `check(pack)` returns an array of human-readable error strings.
-- **`localStorage/packGenerator/parser.js`** — `parse(blob)` reads a `.siq` ZIP and returns a pack state object compatible with Redux.
-- **`localStorage/packGenerator/fileResolver.js`** — Maps `fileURI` references to paths inside the ZIP (`Images/`, `Audio/`, `Video/`), using transliteration for filenames.
+- **`localStorage/packGenerator/index.ts`** — `generate(pack)` serializes Redux pack state into a `.siq` ZIP (JSZip), validates it via `check(pack)`, and resolves all file references. `check(pack)` returns an array of human-readable error strings.
+- **`localStorage/packGenerator/parser.ts`** — `parse(blob)` reads a `.siq` ZIP and returns a pack state object compatible with Redux.
+- **`localStorage/packGenerator/fileResolver.ts`** — Maps `fileURI` references to paths inside the ZIP (`Images/`, `Audio/`, `Video/`), using transliteration for filenames.
 
 ---
 
@@ -109,7 +109,7 @@ store {
 *                        → NotFound404
 ```
 
-Uses React Router v6 with `BrowserRouter`. Base path configured via `vite.config.js` using `VITE_BASE_PATH` environment variable.
+Uses React Router v6 with `BrowserRouter`. Base path configured via `vite.config.ts` using `VITE_BASE_PATH` environment variable.
 Nested routes in Pack use relative paths with `<Routes>` and `<Route>` components.
 
 ---
@@ -119,7 +119,7 @@ Nested routes in Pack use relative paths with `<Routes>` and `<Route>` component
 - Component-scoped styles use **CSS Modules** (`styles.module.scss`)
 - Global variables and mixins live in `src/consts.scss`; consumed via `@use '...consts' as *` (not `@import`)
 - Files needing `color.scale()` add `@use 'sass:color'` at the top
-- MUI components use **Emotion**; the app-wide dark theme is defined in `src/App.js` (`darkTheme`), primary color `#4248fb`
+- MUI components use **Emotion**; the app-wide dark theme is defined in `src/App.tsx` (`darkTheme`), primary color `#4248fb`
 - `classnames` library is used for conditional class joining
 
 ---
@@ -127,21 +127,24 @@ Nested routes in Pack use relative paths with `<Routes>` and `<Route>` component
 ## Important Notes
 
 ### Build & Tooling
-- **Node.js Polyfills:** `buffer` and `stream` polyfilled via `vite-plugin-node-polyfills`
-- **JSX in .js files:** Configured to process JSX in `.js` files (not just `.jsx`)
-- **Import Aliases:** `components/`, `routes/`, `localStorage/`, `reducers/`, `store/`, `assets/`, `utils`, `consts`
-- **PWA:** Managed by `vite-plugin-pwa` with Workbox
+- **No Node.js polyfills:** `sax` (via `xml-js`) falls back when `stream` is missing; Vite's "externalized" message about it is harmless. Don't use `json2xml` from `xml-js` (needs `Buffer`)
+- **Overrides:** `overrides` in `package.json` pin patched transitive versions of `esbuild`, `glob`
+- **TypeScript:** `tsconfig.json` (src, `strict`) and `tsconfig.node.json` (`vite.config.ts`); `bun run typecheck`. Vite only strips types, so the CI runs typecheck separately
+- **Domain types:** `src/types.ts` (`Pack`, `Round`, `Theme`, `Question`, `ScenarioEvent`, `StoredFile`); import with `import type { ... } from 'types'`. Typings for untyped packages: `src/untyped-modules.d.ts`
+- **Import Aliases:** `components/`, `routes/`, `localStorage/`, `store/`, `assets/`, `utils`, `consts` — defined both in `vite.config.ts` and `tsconfig.json`; keep them in sync
+- **PWA:** Managed by `vite-plugin-pwa` with Workbox (`sw.js` is generated and registered at build time)
 
 ### Code Quality
-- **Prettier:** `.prettierrc` — single quotes, no semicolons, 100-char line width, LF line endings
-- **ESLint:** `.eslintrc.js` — `eslint:recommended` + `plugin:react/recommended` + `react-hooks` + `jsx-a11y`
-- **Husky + lint-staged:** Pre-commit hook runs Prettier + ESLint `--fix` on staged `src/**/*.{js,jsx,scss,css}` files
-- **Scripts:** `npm run format` (format all src), `npm run lint` (lint + autofix all src)
+- **oxfmt:** `.oxfmtrc.json` — single quotes, no semicolons, 100-char line width, LF line endings
+- **oxlint:** `.oxlintrc.json` — `correctness` category + `react` and `jsx-a11y` plugins + selected rules
+- **knip:** `knip.json`, `bun run knip` — unused files, exports, dependencies. Lazy routes are listed as entries
+- **Husky + lint-staged:** Pre-commit hook runs oxfmt + oxlint `--fix` on staged `src/**/*.{ts,tsx,scss,css}` files
+- **Scripts:** `bun run format` (format all src), `bun run lint` (lint + autofix all src)
 
 ### React & Routing
 - **React 18:** Uses `createRoot` API from `react-dom/client`
 - **React Router v6:** Uses `BrowserRouter`, `useNavigate`, `useParams` (no history package)
-- **MUI v7:** Latest Material-UI with @mui/lab beta
+- **MUI v7:** Material-UI (`@mui/material` only)
 
 ### Drag & Drop
 - **@dnd-kit:** Modern DnD library with React 18 support
