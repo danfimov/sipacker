@@ -39,7 +39,10 @@ export default function Preview(props: PreviewProps) {
   const [compresses, setCompresses] = React.useState<FileVersions>()
   const [files, setFiles] = React.useState<File[]>(props.files)
 
+  const [compressing, setCompressing] = React.useState(true)
+
   const compressFiles = async () => {
+    setCompressing(true)
     const originalsMap = originals ?? new WeakMap<File, FileVersion>()
     const compressesMap = compresses ?? new WeakMap<File, FileVersion>()
     for (let file of props.files) {
@@ -51,7 +54,13 @@ export default function Preview(props: PreviewProps) {
       const compressedFile = await new Promise<File>(
         // compressorjs keeps the source file name, so the result is a File
         resolve =>
-          new Compressor(file, { quality: 0.7, success: result => resolve(result as File) })
+          new Compressor(file, {
+            quality: 0.7,
+            // Large PNG files would be converted to JPEG and lose transparency
+            convertSize: Infinity,
+            success: result => resolve(result as File),
+            error: () => resolve(file),
+          })
       )
       const compressedSrcURL = URL.createObjectURL(compressedFile)
       compressesMap.set(file, {
@@ -62,6 +71,14 @@ export default function Preview(props: PreviewProps) {
     }
     setOriginals(originalsMap)
     setCompresses(compressesMap)
+    // Compressed versions are used by default
+    setFiles(
+      props.files.map(file => {
+        const compressed = compressesMap.get(file)
+        return compressed && compressed.size < file.size ? compressed.blob : file
+      })
+    )
+    setCompressing(false)
   }
 
   React.useEffect(() => {
@@ -99,8 +116,13 @@ export default function Preview(props: PreviewProps) {
           ))}
         </div>
         <div className={styles.actions}>
-          <Button onClick={() => props.onContinue(files)} color='primary' variant='contained'>
-            Продолжить
+          <Button
+            onClick={() => props.onContinue(files)}
+            color='primary'
+            variant='contained'
+            disabled={compressing}
+          >
+            {compressing ? 'Сжатие…' : 'Продолжить'}
           </Button>
           <Button onClick={props.onCancel} color='primary'>
             Отмена
@@ -114,6 +136,7 @@ export default function Preview(props: PreviewProps) {
           <VersionChoose
             original={original}
             compressed={compressed}
+            version={files[selectedFile.index] === compressed.blob ? 'compressed' : 'original'}
             selectedFile={selectedFile}
             setFile={setFile}
           />
@@ -128,19 +151,18 @@ export default function Preview(props: PreviewProps) {
 interface VersionChooseProps {
   original: FileVersion
   compressed: FileVersion
+  version: 'original' | 'compressed'
   selectedFile: SelectedFile
   setFile: (index: number, file: File) => void
 }
 
 function VersionChoose(props: VersionChooseProps) {
-  const [choosedVersion, setChoosedVersion] = React.useState('original')
   const { original, compressed } = props
   const compressedPercent = 100 - (compressed.size / original.size) * 100
 
   const handleChangeVersion = (_: unknown, newValue: string) => {
     if (newValue === 'original') props.setFile(props.selectedFile.index, original.blob)
     else if (newValue === 'compressed') props.setFile(props.selectedFile.index, compressed.blob)
-    setChoosedVersion(newValue)
   }
 
   return (
@@ -166,7 +188,7 @@ function VersionChoose(props: VersionChooseProps) {
         </div>
       </div>
       <RadioGroup
-        value={choosedVersion}
+        value={props.version}
         onChange={handleChangeVersion}
         name='version-chooser'
         row

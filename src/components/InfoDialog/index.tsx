@@ -57,6 +57,7 @@ export default function InfoDialog({ title, value, withType, onSave }: Props) {
               select
               fullWidth
               label='Тип раунда'
+              slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
               margin='normal'
               value={type}
               onChange={e => setDraft({ ...draft, type: e.target.value || undefined })}
@@ -72,7 +73,11 @@ export default function InfoDialog({ title, value, withType, onSave }: Props) {
             </TextField>
           )}
           <div style={{ paddingTop: 10 }}>
-            <InfoFields value={draft?.info} onChange={info => setDraft({ ...draft, info })} />
+            <InfoFields
+              owner={withType ? 'round' : 'theme'}
+              value={draft?.info}
+              onChange={info => setDraft({ ...draft, info })}
+            />
           </div>
         </DialogContent>
         <DialogActions>

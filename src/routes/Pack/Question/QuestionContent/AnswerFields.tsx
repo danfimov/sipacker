@@ -63,6 +63,7 @@ export default function AnswerFields({ formik, submitting, scenario }: Props) {
         <TextField
           select
           label='Тип ответа'
+          slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
           value={values.answerType ?? ''}
           onChange={e => handleChangeType(e.target.value as AnswerType)}
           disabled={submitting}
