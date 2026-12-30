@@ -19,7 +19,7 @@ interface ContextMenuApi {
   open(e: OpenEvent, items: ContextMenuItem[]): boolean
 }
 
-/** У события клавиатуры нет координат, поэтому меню открывается у самого элемента */
+/** Keyboard events have no coordinates, so the menu opens at the element itself */
 const getMenuPosition = (e: OpenEvent): MenuPosition => {
   if ('clientX' in e) return [e.clientX, e.clientY]
   const { left, top } = e.currentTarget.getBoundingClientRect()

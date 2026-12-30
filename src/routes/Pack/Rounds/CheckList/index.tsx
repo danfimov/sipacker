@@ -18,7 +18,7 @@ import {
 interface CheckListItem {
   name: string
   link?: string
-  /** undefined — рекомендация, которую нельзя проверить автоматически */
+  /** undefined: a recommendation that cannot be checked automatically */
   done?: boolean
 }
 

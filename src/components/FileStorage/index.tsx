@@ -14,7 +14,7 @@ import Tabs from '@mui/material/Tabs'
 import Tab from '@mui/material/Tab'
 import Upload from './Upload/'
 
-/** fileURI выбранного файла */
+/** fileURI of the selected file */
 type SelectCallback = (fileURI: string) => void
 
 export interface FileStorageHandle {
@@ -46,7 +46,7 @@ const FileStorage = React.forwardRef<FileStorageHandle>((_props, ref) => {
   }
 
   const loadPacks = async () => {
-    // null — группа файлов из удалённых паков
+    // null: group of files from deleted packs
     const packs: (Pack | null)[] = await loadLocalPacks()
     const deletedPacks = await getDeletedPacks()
     if (deletedPacks.length) packs.push(null)

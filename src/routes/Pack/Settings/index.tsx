@@ -43,7 +43,7 @@ const removeDuplicates = (cur: string, i: number, array: string[]) =>
 
 type SettingsValues = Omit<Pack, 'uuid' | 'version' | 'creationTime' | 'date' | 'rounds'>
 
-/** Ответ https://sigame.ru/api/tags */
+/** Response of https://sigame.ru/api/tags */
 interface TagsResponse {
   data: { _id: unknown; count: number }[]
 }

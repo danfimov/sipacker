@@ -24,7 +24,7 @@ export default class FileResolver {
   }
 
   private getDir(folder: string) {
-    // folder() возвращает null, только если передать RegExp
+    // folder() returns null only when given a RegExp
     this.folders[folder] ??= this.zip.folder(folder)!
     return this.folders[folder]
   }

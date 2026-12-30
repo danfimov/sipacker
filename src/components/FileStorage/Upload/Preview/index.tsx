@@ -49,7 +49,7 @@ export default function Preview(props: PreviewProps) {
       originalsMap.set(file, { size: file.size, src: originalSrcURL, blob: file })
 
       const compressedFile = await new Promise<File>(
-        // compressorjs сохраняет имя исходного файла, поэтому результат — File
+        // compressorjs keeps the source file name, so the result is a File
         resolve =>
           new Compressor(file, { quality: 0.7, success: result => resolve(result as File) })
       )

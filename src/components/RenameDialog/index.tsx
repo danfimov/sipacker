@@ -6,7 +6,7 @@ import DialogActions from '@mui/material/DialogActions'
 import MuiDialog from '@mui/material/Dialog'
 import TextField from '@mui/material/TextField'
 
-/** newName не передаётся, если пользователь отменил переименование */
+/** newName is omitted when the user cancels renaming */
 type RenameCallback = (newName?: string) => void
 
 export interface RenameDialogHandle {

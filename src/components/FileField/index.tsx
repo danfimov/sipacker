@@ -26,7 +26,7 @@ interface Props {
 
 function FileField(props: Props) {
   const [src, setSrc] = React.useState<FileSource & { fileURI?: string }>({})
-  // null — файл не выбран, undefined — загружается
+  // null: no file selected, undefined: loading
   const [srcUrl, setSrcUrl] = React.useState<string | null | undefined>(null)
   const [noFile, setNoFile] = React.useState(false)
   const fileStorage = React.useRef<FileStorageHandle>(null)

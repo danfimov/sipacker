@@ -4,7 +4,7 @@ import type { Question } from 'types'
 export type QuestionValues = Partial<Question> & Pick<Question, 'price' | 'type'>
 export type QuestionFormik = FormikProps<QuestionValues>
 
-/** otherQuestions — остальные вопросы темы, их стоимости уже заняты */
+/** otherQuestions: the rest of the theme, their prices are already taken */
 export const validate = (values: QuestionValues, otherQuestions: Question[]) => {
   const errors: FormikErrors<QuestionValues> = {}
   if (otherQuestions.some(({ price }) => price === values.price)) {
@@ -24,7 +24,7 @@ export const validate = (values: QuestionValues, otherQuestions: Question[]) => 
     noValueError = 'Выберите значение',
     zeroError = 'Значение должно быть больше 0'
   ) => {
-    // пустое числовое поле Formik хранит как ''
+    // Formik stores an empty number field as ''
     const value: unknown = values[propertyName]
     if (value === undefined || value === '') {
       errors[propertyName] = noValueError

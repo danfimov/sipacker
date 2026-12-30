@@ -5,9 +5,9 @@ import type { Pack } from 'types'
 export const useAppDispatch = useDispatch.withTypes<AppDispatch>()
 export const useAppSelector = useSelector.withTypes<RootState>()
 
-/** Открытый пак. Только для компонентов внутри маршрута /pack/:packUUID, где он уже загружен */
+/** The open pack. Only for components inside the /pack/:packUUID route, where it is already loaded */
 export function usePack(): Pack {
   const pack = useAppSelector(state => state.pack)
-  if (!pack || pack === 'notFound') throw new Error('Пак не загружен')
+  if (!pack || pack === 'notFound') throw new Error('Pack is not loaded')
   return pack
 }

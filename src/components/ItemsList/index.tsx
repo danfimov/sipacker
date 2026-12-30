@@ -29,7 +29,7 @@ export interface ListItemProps<T> {
 
 interface Props<T extends object, P extends object> {
   droppableClassName?: string
-  /** Дополнительные пропсы для каждого itemComponent */
+  /** Extra props for every itemComponent */
   draggableProps: P
   list: T[]
   itemComponent: React.ComponentType<ListItemProps<T> & P>
@@ -40,8 +40,8 @@ interface Props<T extends object, P extends object> {
 let lastId = 0
 
 /**
- * Идентификаторы элементов списка. Элемент узнаётся по _id или по ссылке, а если объект
- * пересоздан (переименование, сохранение пака) — по позиции, чтобы поле ввода не теряло фокус
+ * Ids of list items. An item is matched by _id or by reference; if the object was recreated
+ * (renaming, saving the pack), by position, so that inputs keep focus
  */
 function assignIds<T extends object>(list: T[], previousList: T[], previousIds: string[]) {
   const known = new Map(previousList.map((item, i) => [item, previousIds[i]]))

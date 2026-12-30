@@ -40,7 +40,7 @@ const validationSchema = yup.object({
   incorrectAnswers: yup.array().ensure(),
 })
 
-/** data не передаётся при создании нового вопроса */
+/** data is omitted when creating a new question */
 function QuestionContent(props: { data?: Question }) {
   const navigate = useNavigate()
   const params = useParams()
@@ -91,7 +91,7 @@ function QuestionContent(props: { data?: Question }) {
         correctAnswers: values.correctAnswers ?? [],
         scenario: scenarioRef.current?.getScenario() || [],
       }
-      // Читаем актуальный пак из IndexedDB, чтобы не затереть параллельно сохранённые вопросы
+      // Read the latest pack from IndexedDB to avoid overwriting questions saved in parallel
       const freshPack = await loadLocalPack(pack.uuid)
       const currentPack = freshPack ?? clone(pack)
       const questions = [...currentPack.rounds[round - 1].themes[theme - 1].questions, question]

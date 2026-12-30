@@ -45,7 +45,7 @@ interface Props {
 
 interface FormValues {
   url: string
-  /** Заполняется при валидации адреса */
+  /** Filled in while validating the URL */
   file?: UrlFileInfo
 }
 

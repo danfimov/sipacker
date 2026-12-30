@@ -12,7 +12,7 @@ export interface ListHandle {
 }
 
 interface Props {
-  /** UUID пака → название */
+  /** Pack UUID → name */
   packs: Record<string, string | undefined>
   handleSelect: (fileURI: string) => void
   acceptableType?: FileType

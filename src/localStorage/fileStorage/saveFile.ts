@@ -11,12 +11,12 @@ export const mimeTypes: Record<FileType, string[]> = {
 }
 export const allowedFileTypes = [...mimeTypes.image, ...mimeTypes.audio, ...mimeTypes.video]
 
-/** Тип файла в хранилище по его mime-типу */
+/** Storage file type for a mime type */
 function getFileType(mimeType: string) {
   return (Object.keys(mimeTypes) as FileType[]).find(type => mimeTypes[type].includes(mimeType))
 }
 
-/** File из браузера или Blob из архива пака, которому проставили filename */
+/** File from the browser or a Blob from a pack archive with filename assigned */
 type NamedBlob = Blob & { filename?: string; name?: string }
 
 export async function saveFile(blob: NamedBlob, packUUID: string) {

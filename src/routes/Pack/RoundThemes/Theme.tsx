@@ -16,7 +16,7 @@ import DeleteConfirmationDialog, {
 } from 'components/ConfirmationDialog/DeleteConfirmationDialog'
 
 interface Props extends ListItemProps<ThemeData> {
-  /** draggableId раскрытой темы */
+  /** draggableId of the expanded theme */
   expandId?: string
   setExpand: (draggableId?: string) => void
   handleRemoveTheme: (index: number) => void

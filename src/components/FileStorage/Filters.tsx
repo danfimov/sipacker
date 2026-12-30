@@ -12,7 +12,7 @@ import { useAppDispatch } from 'store/hooks'
 import { fileUnlinked } from 'store/fileRenderingSlice'
 
 export interface PackCheckbox {
-  /** null — удалённые паки */
+  /** null: deleted packs */
   uuid: string | null
   checked: boolean
 }

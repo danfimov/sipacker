@@ -65,7 +65,7 @@ export default async function parse(blob: Blob): Promise<true | ParseError> {
                 let priceRange: RegExpMatchArray | null = null
                 if (type === 'bagcat') {
                   const cost = typeParam('cost') ?? ''
-                  // Цена, которую выбирает игрок: [от;до]/шаг, шаг необязателен
+                  // Price chosen by the player: [from;to]/step, step is optional
                   priceRange = cost.match(/^\[(\d+);(\d+)\](?:\/(\d+))?/)
                   if (priceRange) questionPriceType = 'byPlayer'
                   else questionPriceType = Number(cost) > 0 ? 'fixed' : 'minMax'

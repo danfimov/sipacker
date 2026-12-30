@@ -3,7 +3,7 @@ export type QuestionPriceType = 'fixed' | 'minMax' | 'byPlayer'
 
 export type ScenarioEventType = 'text' | 'say' | 'image' | 'voice' | 'video' | 'marker'
 
-/** *Field — это fileURI файла из хранилища */
+/** *Field holds the fileURI of a stored file */
 export interface ScenarioEventData {
   text?: string
   say?: string
@@ -68,14 +68,14 @@ export type FileType = 'image' | 'audio' | 'video'
 interface StoredFileBase {
   fileURI: string
   type: FileType | 'unknown'
-  /** null — размер неизвестен */
+  /** null: size is unknown */
   size: number | null
   fileName: string
   packUUID: string
   addedAt: number
 }
 
-/** Файл, содержимое которого лежит в IndexedDB */
+/** File whose content is stored in IndexedDB */
 export interface LocalFile extends StoredFileBase {
   type: FileType
   blob: Blob
@@ -84,7 +84,7 @@ export interface LocalFile extends StoredFileBase {
   url?: undefined
 }
 
-/** Файл, добавленный по ссылке */
+/** File added by URL */
 export interface RemoteFile extends StoredFileBase {
   url: string
   blob?: undefined
