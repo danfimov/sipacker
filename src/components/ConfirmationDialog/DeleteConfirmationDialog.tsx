@@ -3,6 +3,7 @@ import ConfirmationDialog, { type ConfirmationDialogHandle } from 'components/Co
 import { deleteFilesOfPack, getAllURIsFromPack } from 'localStorage/fileStorage'
 import { deleteLocalPack, saveLocalPack } from 'localStorage/localPacks'
 import { useNavigate } from 'react-router'
+import { sortQuestions } from 'utils'
 import { useAppDispatch, useAppSelector } from 'store/hooks'
 import { loadPack } from 'store/packSlice'
 import { fileUnlinked } from 'store/fileRenderingSlice'
@@ -71,9 +72,7 @@ const DeleteConfirmationDialog = React.forwardRef<DeleteConfirmationDialogHandle
             if (ti !== themeIndex) return t
             return {
               ...t,
-              questions: t.questions
-                .filter(q => q.price !== questionPrice)
-                .sort((a, b) => a.price - b.price),
+              questions: sortQuestions(t.questions.filter(q => q.price !== questionPrice)),
             }
           }),
         }

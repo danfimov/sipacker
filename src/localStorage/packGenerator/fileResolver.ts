@@ -1,117 +1,145 @@
 import type JSZip from 'jszip'
-import type { FileType, UrlFileInfo } from 'types'
+import type { FileContentType, UrlFileInfo } from 'types'
 import { getFile } from '../fileStorage'
 import { nanoid } from 'nanoid'
 import { getUrlFileInfo } from 'components/FileStorage/Upload/AddForm'
 import { saveFile, saveFileAsURL } from 'localStorage/fileStorage'
 import signatures from './signatures.json'
-import { extensionsMimeTypes, swapObject } from 'utils'
+import { extensionsMimeTypes } from 'utils'
 
 // resolve = pack -> zip (downloading)
 // connect = zip -> pack (uploading)
+
+const folders: Record<FileContentType, string> = {
+  image: 'Images',
+  audio: 'Audio',
+  video: 'Video',
+  html: 'Html',
+}
+
+/** Sizes in MB above which SIGame considers a file too large */
+const sizeLimits: Record<FileContentType, number> = { image: 1, audio: 5, video: 10, html: 10 }
+
+/** isRef: value is a name of a file inside the pack, otherwise it is a URL */
+interface FileReference {
+  value: string
+  isRef: boolean
+}
+
+/** Names inside the archive may be URI-encoded */
+const decode = (name: string) => {
+  try {
+    return decodeURIComponent(name)
+  } catch (e) {
+    return name
+  }
+}
 
 export default class FileResolver {
   readonly warnings: string[] = []
   private readonly zip: JSZip
   private readonly packUUID: string
-  private readonly resolvedFiles: Record<string, string> = {}
-  private readonly resolvedURLs: Record<string, string> = {}
-  private readonly folders: Record<string, JSZip> = {}
+  private readonly resolvedFiles = new Map<string, FileReference>()
+  private readonly connectedFiles = new Map<string, string>()
 
   constructor(zip: JSZip, packUUID: string) {
     this.zip = zip
     this.packUUID = packUUID
   }
 
-  private getDir(folder: string) {
-    // folder() returns null only when given a RegExp
-    this.folders[folder] ??= this.zip.folder(folder)!
-    return this.folders[folder]
-  }
-
-  async resolve(fileURI: string | undefined, error: string) {
+  async resolve(
+    fileURI: string | undefined,
+    type: FileContentType,
+    place: string
+  ): Promise<FileReference | undefined> {
     if (!fileURI) return
-    const folders: Record<FileType, string> = { image: 'Images', audio: 'Audio', video: 'Video' }
+    const key = `${type}/${fileURI}`
+    const resolved = this.resolvedFiles.get(key)
+    if (resolved) return resolved
 
     const file = await getFile(fileURI)
-    if (!file) throw `Файл не найден: Проверьте поле ${error}`
+    if (!file) throw `Файл не найден: ${place}`
 
     if (!file.blob) {
       if (file.url.startsWith('https://'))
         this.warnings.push(
           `Файл «${file.fileName}» по адресу ${file.url} будет недоступен в SIGame последних версий, потому что игра не поддерживает протокол https. Поменяйте протокол на http или проголосуйте за поддержку https в официальной группе SIGame ВКонтакте. В веб-версии SIGame файлы с протоколом https отображаются корректно.`
         )
-      return file.url
+      return { value: file.url, isRef: false }
     }
 
-    if (this.resolvedFiles[fileURI]) return this.resolvedFiles[fileURI]
+    const limit = sizeLimits[type]
+    if (file.blob.size > limit * 1024 * 1024)
+      this.warnings.push(`Размер файла «${file.fileName}» превышает ${limit} МБ`)
 
-    if (file.blob.size > 1024 * 1024)
-      this.warnings.push(`Размер файла «${file.fileName}» превышает 1 МБ`)
-
-    let id = nanoid()
-    while (Object.values(this.resolvedFiles).includes(id)) id = nanoid()
-
-    this.resolvedFiles[fileURI] = id
-    const folder = this.getDir(folders[file.type])
-    const extension = swapObject(extensionsMimeTypes)[file.blob.type]
-    folder.file(`${id}.${extension}`, file.blob)
-
-    return `@${id}.${extension}`
+    const name = `${nanoid()}.${getExtension(file.fileName, file.blob.type)}`
+    this.zip.file(`${folders[type]}/${name}`, file.blob)
+    const reference = { value: name, isRef: true }
+    this.resolvedFiles.set(key, reference)
+    return reference
   }
 
-  async connect(fileID: string | undefined) {
-    if (!fileID) return
+  async connectLogo(logo: string | undefined) {
+    if (!logo) return
+    const isRef = logo.startsWith('@')
+    return this.connect(isRef ? logo.slice(1) : logo, isRef, 'image')
+  }
 
-    if (fileID.startsWith('@')) {
-      fileID = fileID.substring(1)
+  async connect(value: string, isRef: boolean, type: FileContentType) {
+    if (!value) return
+    const key = isRef ? `${type}/${value}` : value
+    const fileURI =
+      this.connectedFiles.get(key) ??
+      (await (isRef ? this.connectFile(value, type) : this.connectURL(value)))
+    this.connectedFiles.set(key, fileURI)
+    return fileURI
+  }
 
-      const images = this.zip.folder('Images')
-      const audio = this.zip.folder('Audio')
-      const video = this.zip.folder('Video')
+  private async connectFile(name: string, type: FileContentType) {
+    const paths = [folders[type], ...Object.values(folders)].map(dir => `${dir}/${name}`)
+    const entries = Object.values(this.zip.files)
+    const zipEntry = paths
+      .map(path =>
+        entries.find(entry => entry.name === path || decode(entry.name) === decode(path))
+      )
+      .find(entry => entry !== undefined)
+    if (!zipEntry) throw { error: 'File not found', file: name }
+    const content = await zipEntry.async('blob')
 
-      const findFile = (fileID: string) => {
-        for (let folder of [images, audio, video]) {
-          const file = folder?.file(fileID) ?? folder?.file(encodeURIComponent(fileID))
-          if (file) {
-            return file
-          }
-        }
-      }
+    const mimeType = await getMimeType(content, name.split('.').at(-1)?.toLowerCase() ?? '')
+    const file = Object.assign(new Blob([content], { type: mimeType }), { filename: name })
+    try {
+      return await saveFile(file, this.packUUID)
+    } catch (e) {
+      throw { error: e, file: name }
+    }
+  }
 
-      const zipEntry = findFile(fileID)
-      if (!zipEntry) throw { error: 'File not found', file: fileID }
-      const content = await zipEntry.async('blob')
-
-      const mimeType = await getMimeType(content, fileID.split('.').at(-1) ?? '')
-      const file = Object.assign(new Blob([content], { type: mimeType }), { filename: fileID })
-
-      const fileURI = await saveFile(file, this.packUUID)
-      return fileURI
-    } else {
+  private async connectURL(url: string) {
+    try {
+      let urlFile: UrlFileInfo
       try {
-        if (this.resolvedURLs[fileID]) return this.resolvedURLs[fileID]
-
-        let urlFile: UrlFileInfo
-        try {
-          urlFile = await getUrlFileInfo(fileID)
-        } catch (e) {
-          // URL is not fetchable (http, cors, unsupported mime, etc.) — store as unknown
-          urlFile = {
-            type: 'unknown',
-            size: null,
-            name: fileID.split('/').slice(-1)[0] || 'Без названия',
-          }
-        }
-
-        const fileURI = await saveFileAsURL(fileID, urlFile, this.packUUID)
-        this.resolvedURLs[fileID] = fileURI
-        return fileURI
+        urlFile = await getUrlFileInfo(url)
       } catch (e) {
-        throw { error: e }
+        // URL is not fetchable (http, cors, unsupported mime, etc.) — store as unknown
+        urlFile = {
+          type: 'unknown',
+          size: null,
+          name: url.split('/').slice(-1)[0] || 'Без названия',
+        }
       }
+      return await saveFileAsURL(url, urlFile, this.packUUID)
+    } catch (e) {
+      throw { error: e }
     }
   }
+}
+
+/** Keeps the original extension if it matches the content */
+function getExtension(fileName: string, mimeType: string) {
+  const extension = fileName.split('.').at(-1)?.toLowerCase() ?? ''
+  if (extensionsMimeTypes[extension] === mimeType) return extension
+  return Object.entries(extensionsMimeTypes).find(([, mime]) => mime === mimeType)?.[0] ?? extension
 }
 
 async function getMimeType(blob: Blob, extension: string): Promise<string | undefined> {
@@ -137,7 +165,7 @@ function getBytes(blob: Blob, start: number, length: number) {
 
         uint.forEach(byte => {
           // DO NOT use .map because it won't work with 16 hex
-          bytes.push(byte.toString(16))
+          bytes.push(byte.toString(16).padStart(2, '0'))
         })
 
         resolve(bytes.join('').toUpperCase())

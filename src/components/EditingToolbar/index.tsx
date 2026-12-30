@@ -8,6 +8,7 @@ interface Props {
   editing: boolean
   onSwitch: () => void
   heading: string
+  children?: React.ReactNode
 }
 
 export default function EditingToolbar(props: Props) {
@@ -21,6 +22,7 @@ export default function EditingToolbar(props: Props) {
           </Typography>
         </>
       )}
+      {props.children}
       {props.showButton && (
         <IconButton onClick={props.onSwitch}>{props.editing ? <MdDone /> : <MdEdit />}</IconButton>
       )}

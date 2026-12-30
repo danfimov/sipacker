@@ -1,5 +1,6 @@
 import type { FormikErrors, FormikProps } from 'formik'
 import type { Question } from 'types'
+import { isSecret } from 'utils'
 
 export type QuestionValues = Partial<Question> & Pick<Question, 'price' | 'type'>
 export type QuestionFormik = FormikProps<QuestionValues>
@@ -33,31 +34,49 @@ export const validate = (values: QuestionValues, otherQuestions: Question[]) => 
     }
   }
 
-  switch (values.type) {
-    case 'cat':
-      checkRealPrice()
-      break
+  if (isSecret(values.type)) {
+    switch (values.questionPriceType) {
+      case undefined:
+        errors.questionPriceType = 'Выберите способ определения стоимости вопроса'
+        break
 
-    case 'bagcat':
-      if (!values.questionPriceType) {
-        errors.questionPriceType = 'Выберите способ определения стоимость вопроса'
-      } else {
-        switch (values.questionPriceType) {
-          case 'fixed':
-            checkRealPrice()
-            break
+      case 'fixed':
+        checkRealPrice()
+        break
 
-          case 'byPlayer':
-            checkNumber('realpriceFrom')
-            checkNumber('realpriceTo')
-            if (values.realpriceStep === 0) errors.realpriceStep = 'Шаг не может быть равен 0'
-            break
-        }
-      }
-      if (!values.detailsDisclosure)
-        errors.detailsDisclosure = 'Выберите момент, когда узнается стоимость вопроса'
-      break
+      case 'byPlayer':
+        checkNumber('realpriceFrom')
+        checkNumber('realpriceTo')
+        if (Number(values.realpriceTo) < Number(values.realpriceFrom))
+          errors.realpriceTo = 'Значение не может быть меньше начального'
+        if (values.realpriceStep === 0) errors.realpriceStep = 'Шаг не может быть равен 0'
+        break
+    }
   }
 
+  const answerError = getAnswerError(values)
+  if (answerError) errors.correctAnswers = answerError
+
   return errors
+}
+
+function getAnswerError({ type, answerType, answerOptions = [], correctAnswers }: QuestionValues) {
+  if (type === 'secretNoQuestion' || answerType === 'client') return
+  const answer = correctAnswers?.[0]
+  switch (answerType) {
+    case 'select':
+      if (answerOptions.some(({ content: { data } }) => !data.text?.trim() && !data.file))
+        return 'Заполните все варианты ответа'
+      if (!answerOptions.some(({ label }) => label === answer)) return 'Отметьте правильный вариант'
+      return
+
+    case 'number':
+      return answer && /^-?\d+$/.test(answer) ? undefined : 'Введите целое число'
+
+    case 'point':
+      return answer ? undefined : 'Укажите точку на изображении'
+
+    default:
+      return answer ? undefined : 'Добавьте как минимум один правильный ответ'
+  }
 }

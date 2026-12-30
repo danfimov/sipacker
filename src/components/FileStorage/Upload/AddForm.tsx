@@ -141,9 +141,10 @@ function AddForm(props: Props) {
             </span>
             <span className={styles.supportedTypes}>
               <span>Поддерживаемые типы файлов:</span>
-              <span>Фото: png, jpeg, gif</span>
-              <span>Аудио: mp3, wav, ogg</span>
+              <span>Фото: png, jpeg, gif, webp, avif</span>
+              <span>Аудио: mp3, wav, ogg, opus</span>
               <span>Видео: mp4</span>
+              <span>Страницы: html</span>
             </span>
           </div>
         )}

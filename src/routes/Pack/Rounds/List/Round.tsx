@@ -87,6 +87,7 @@ function ItemContent(props: Props) {
       ) : (
         <Typography variant='body2' color='text.secondary' className={styles.flex2}>
           Раунд {props.index + 1}. {round.name}
+          {round.type === 'final' && ' (финал)'}
         </Typography>
       )}
     </CardContent>

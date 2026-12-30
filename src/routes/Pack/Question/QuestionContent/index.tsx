@@ -10,7 +10,7 @@ import { useBeforeUnload } from '../../../../hooks/useBeforeUnload'
 import FormFields from './FormFields'
 import Scenario, { type ScenarioHandle } from './Scenario'
 import type { Question, ScenarioEvent } from 'types'
-import { initValues } from 'utils'
+import { initValues, sortQuestions } from 'utils'
 import { useAppDispatch, usePack } from 'store/hooks'
 import { saveLocalPack, loadLocalPack } from 'localStorage/localPacks'
 import { validate, type QuestionValues } from './validation'
@@ -20,7 +20,7 @@ const priceSchema = yup
   .number()
   .integer()
   .min(1, 'Стоимость вопроса должна быть больше 0')
-  .max(4294967295) // max of uint32
+  .max(2147483647) // max of int32 used by the game
 
 const validationSchema = yup.object({
   price: priceSchema.required('Выберите стоимость вопроса'),
@@ -28,15 +28,12 @@ const validationSchema = yup.object({
   realtheme: yup.string(),
   type: yup.string().default('simple').required('Выберите тип вопроса'),
   transferToSelf: yup.bool(),
-  detailsDisclosure: yup.string(),
+  answerDuration: yup.number().integer('Число должно быть целым').min(0),
+  answerDeviation: yup.number().min(0, 'Отклонение не может быть отрицательным'),
   realpriceFrom: yup.number(),
   realpriceTo: yup.number(),
   realpriceStep: yup.number(),
-  correctAnswers: yup
-    .array()
-    .ensure()
-    .min(1, 'Добавьте как минимум один правильный ответ')
-    .required('Добавьте как минимум один правильный ответ'),
+  correctAnswers: yup.array().ensure(),
   incorrectAnswers: yup.array().ensure(),
 })
 
@@ -95,9 +92,7 @@ function QuestionContent(props: { data?: Question }) {
       const freshPack = await loadLocalPack(pack.uuid)
       const currentPack = freshPack ?? clone(pack)
       const questions = [...currentPack.rounds[round - 1].themes[theme - 1].questions, question]
-      currentPack.rounds[round - 1].themes[theme - 1].questions = questions.sort(
-        (a, b) => a.price - b.price
-      )
+      currentPack.rounds[round - 1].themes[theme - 1].questions = sortQuestions(questions)
       await saveLocalPack(currentPack)
       dispatch(loadPack(currentPack))
       navigate(
@@ -121,12 +116,17 @@ function QuestionContent(props: { data?: Question }) {
       }
       const questions = [...currentPack.rounds[round - 1].themes[theme - 1].questions]
       const questionIndex = questions.findIndex(({ price }) => price === Number(questionPrice))
+      if (questionIndex === -1) return
+      const priceChanged = question.price !== Number(questionPrice)
+      const priceTaken = questions.some(({ price }) => price === question.price)
+      if (priceChanged && (priceTaken || !(question.price > 0))) return
+      // Saving updates the pack and runs this effect again
+      if (JSON.stringify(questions[questionIndex]) === JSON.stringify(question)) return
       questions[questionIndex] = question
-      currentPack.rounds[round - 1].themes[theme - 1].questions = questions.sort(
-        (a, b) => a.price - b.price
-      )
+      currentPack.rounds[round - 1].themes[theme - 1].questions = sortQuestions(questions)
       await saveLocalPack(currentPack)
       dispatch(loadPack(currentPack))
+      if (priceChanged) navigate(`../${question.price}`, { relative: 'path', replace: true })
     }, 1000)
     return () => clearTimeout(timeout)
   }, [
@@ -139,6 +139,7 @@ function QuestionContent(props: { data?: Question }) {
     questionPrice,
     round,
     dispatch,
+    navigate,
   ])
 
   useBeforeUnload(newQuestion && Object.keys(formik.touched).length > 0)
@@ -151,13 +152,19 @@ function QuestionContent(props: { data?: Question }) {
             Все изменения сохраняются автоматически
           </Typography>
         )}
-        <FormFields formik={formik} submitting={submitting} />
-        <Scenario
-          ref={scenarioRef}
-          newQuestion={newQuestion}
-          newQuestionScenario={newQuestionScenario}
-          setNewQuestionScenario={setNewQuestionScenario}
+        <FormFields
+          formik={formik}
+          submitting={submitting}
+          scenario={newQuestion ? newQuestionScenario : (props.data?.scenario ?? [])}
         />
+        {formik.values.type !== 'secretNoQuestion' && (
+          <Scenario
+            ref={scenarioRef}
+            newQuestion={newQuestion}
+            newQuestionScenario={newQuestionScenario}
+            setNewQuestionScenario={setNewQuestionScenario}
+          />
+        )}
         {newQuestion && (
           <Button
             color='primary'

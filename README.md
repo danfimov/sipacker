@@ -21,7 +21,7 @@ Import packs by URL|✅|❌
 Instant image compression|✅|❌
 sigame.ru integration|⏳|❌
 Works offline|✅|✅
-Import and export .siq pack files|✅|✅
+Import and export .siq pack files (format version 5)|✅|✅
 All question types supported|✅|✅
 Text, audio, and video file support|✅|✅
 External resource support|✅|✅

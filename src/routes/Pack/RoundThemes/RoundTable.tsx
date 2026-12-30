@@ -10,6 +10,7 @@ import ButtonBase from '@mui/material/ButtonBase'
 import { useParams, Link } from 'react-router'
 import Typography from '@mui/material/Typography'
 import { MdAdd } from 'react-icons/md'
+import { emptyPrice } from 'utils'
 
 export default function RoundTable(props: { themes: Theme[] }) {
   const params = useParams()
@@ -26,9 +27,11 @@ export default function RoundTable(props: { themes: Theme[] }) {
               </TableCell>
               {row.questions.map((question, j) => (
                 <TableCell key={j} className={styles.tableCell}>
-                  <Link to={`${url}/themes/${i + 1}/questions/${question.price}`}>
-                    <ButtonBase className={styles.buttonBase}>{question.price}</ButtonBase>
-                  </Link>
+                  {question.price !== emptyPrice && (
+                    <Link to={`${url}/themes/${i + 1}/questions/${question.price}`}>
+                      <ButtonBase className={styles.buttonBase}>{question.price}</ButtonBase>
+                    </Link>
+                  )}
                 </TableCell>
               ))}
               {!row.questions.length && (

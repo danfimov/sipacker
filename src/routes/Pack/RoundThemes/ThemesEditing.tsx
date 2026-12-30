@@ -11,7 +11,7 @@ interface Props {
   setExpand: (draggableId?: string) => void
   handleAddTheme: (name: string) => void
   handleRemoveTheme: (index: number) => void
-  handleChangeThemeName: (index: number, name: string) => void
+  handleChangeTheme: (index: number, patch: Partial<Theme>) => void
 }
 
 export default function ThemesEditing(props: Props) {
@@ -23,7 +23,7 @@ export default function ThemesEditing(props: Props) {
         draggableProps={{
           setExpand: props.setExpand,
           handleRemoveTheme: props.handleRemoveTheme,
-          handleChangeThemeName: props.handleChangeThemeName,
+          handleChangeTheme: props.handleChangeTheme,
           expandId: props.expand,
         }}
         noItemsLabel='Еще нет созданных тем'
