@@ -1,0 +1,3 @@
+[run]
+# Run tool binaries (vite, tsc, knip...) with Bun even if they have a Node shebang
+bun = true

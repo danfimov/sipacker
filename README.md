@@ -42,7 +42,6 @@ Total media storage limit|250 MB (up to 1 GB<sup>3</sup>)|Unlimited
 ### Prerequisites
 
 - [Bun](https://bun.sh) 1.4+
-- Node.js 22.13+
 
 ### Development
 

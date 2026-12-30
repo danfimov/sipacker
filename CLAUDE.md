@@ -128,6 +128,7 @@ Nested routes in Pack use relative paths with `<Routes>` and `<Route>` component
 
 ### Build & Tooling
 - **No Node.js polyfills:** `sax` (via `xml-js`) falls back when `stream` is missing; Vite's "externalized" message about it is harmless. Don't use `json2xml` from `xml-js` (needs `Buffer`)
+- **No Node.js needed:** `bunfig.toml` sets `run.bun = true`, so tools with a Node shebang (Vite, tsc, knip) run on Bun
 - **Overrides:** `overrides` in `package.json` pin patched transitive versions of `esbuild`, `glob`
 - **TypeScript:** `tsconfig.json` (src, `strict`) and `tsconfig.node.json` (`vite.config.ts`); `bun run typecheck`. Vite only strips types, so the CI runs typecheck separately
 - **Domain types:** `src/types.ts` (`Pack`, `Round`, `Theme`, `Question`, `ScenarioEvent`, `StoredFile`); import with `import type { ... } from 'types'`. Typings for untyped packages: `src/untyped-modules.d.ts`
