@@ -2,7 +2,7 @@ import clone from 'just-clone'
 import { filesize as filesizeToText } from 'filesize'
 import generatePeaks from 'waveformer'
 import type { AnyObject, ObjectSchema } from 'yup'
-import type { Pack, Question } from 'types'
+import type { KnownQuestionType, Pack, Question, QuestionType } from 'types'
 
 export const removeUndefined = <T extends object>(object: T) =>
   Object.fromEntries(Object.entries(object).filter(([, val]) => val !== undefined)) as T
@@ -16,12 +16,32 @@ export const formatDate = (dateTime: Date) =>
     minute: 'numeric',
   }).format(dateTime)
 
-export const questionTypes: Record<Question['type'], string> = {
+export const questionTypes: Record<KnownQuestionType, string> = {
   simple: 'Обычный',
-  auction: 'Со ставкой (Аукцион)',
-  cat: 'С секретом',
-  bagcat: 'Кот в мешке',
-  sponsored: 'Без риска',
+  stake: 'Со ставкой (аукцион)',
+  stakeAll: 'Со ставкой для всех',
+  secret: 'С секретом (кот в мешке)',
+  secretPublicPrice: 'С секретом, цена известна заранее',
+  secretNoQuestion: 'С секретом, без вопроса',
+  noRisk: 'Без риска',
+  forAll: 'Для всех',
+}
+
+export const questionTypeName = (type: QuestionType) =>
+  (questionTypes as Record<string, string>)[type] ?? type
+
+export const isSecret = (type: QuestionType) =>
+  ['secret', 'secretPublicPrice', 'secretNoQuestion'].includes(type)
+
+/** Price of an empty cell of the round table */
+export const emptyPrice = -1
+
+/** Sorts by price, empty cells keep their positions */
+export const sortQuestions = (questions: Question[]) => {
+  const sorted = questions
+    .filter(({ price }) => price !== emptyPrice)
+    .sort((a, b) => a.price - b.price)
+  return questions.map(question => (question.price === emptyPrice ? question : sorted.shift()!))
 }
 
 export const initValues = <T extends object>(
@@ -65,26 +85,20 @@ export const hasAtLeast25Questions = (pack: Pack) =>
     ) >= 25
   )
 
-export const hasQuestionWithAuction = (pack: Pack) =>
-  Boolean(
-    pack.rounds.some(round =>
-      round.themes.some(theme => theme.questions.some(question => question.type === 'auction'))
-    )
-  )
+const hasQuestion = (pack: Pack, predicate: (question: Question) => boolean) =>
+  pack.rounds.some(round => round.themes.some(theme => theme.questions.some(predicate)))
 
-export const hasQuestionWithBagCat = (pack: Pack) =>
-  Boolean(
-    pack.rounds.some(round =>
-      round.themes.some(theme => theme.questions.some(question => question.type === 'bagcat'))
-    )
-  )
+export const hasQuestionWithStake = (pack: Pack) =>
+  hasQuestion(pack, ({ type }) => type === 'stake' || type === 'stakeAll')
+
+export const hasSecretQuestion = (pack: Pack) => hasQuestion(pack, ({ type }) => isSecret(type))
 
 export const hasScenarioInEachQuestion = (pack: Pack) =>
-  Boolean(
-    pack.rounds.length &&
-    pack.rounds.every(round =>
-      round.themes.every(theme => theme.questions.every(question => question.scenario?.length))
-    )
+  pack.rounds.length > 0 &&
+  !hasQuestion(
+    pack,
+    ({ price, type, scenario, script }) =>
+      price !== emptyPrice && type !== 'secretNoQuestion' && !script && !scenario.length
   )
 
 const symbols = {
@@ -107,23 +121,28 @@ export const extensionsMimeTypes: Record<string, string> = {
   jpeg: 'image/jpeg',
   jpe: 'image/jpeg',
   gif: 'image/gif',
+  webp: 'image/webp',
+  avif: 'image/avif',
   mp3: 'audio/mpeg',
   ogg: 'audio/ogg',
+  opus: 'audio/ogg',
   wav: 'audio/wav',
   mp4: 'video/mp4',
+  html: 'text/html',
+  htm: 'text/html',
 }
-
-export const swapObject = (obj: Record<string, string>): Record<string, string> =>
-  Object.fromEntries(Object.entries(obj).map(([a, b]) => [b, a]))
 
 const fileTypeNames: Record<string, string> = {
   'image/png': 'Изображение PNG',
   'image/jpeg': 'Изображение JPEG',
   'image/gif': 'Анимация GIF',
+  'image/webp': 'Изображение WebP',
+  'image/avif': 'Изображение AVIF',
   'audio/mpeg': 'Аудио-файл mpeg',
   'audio/wav': 'Аудио-файл wav',
   'audio/ogg': 'Аудио-файл ogg',
   'video/mp4': 'Видео-файл mpeg',
+  'text/html': 'HTML-страница',
 }
 
 export const getType = (mimeType = '') => fileTypeNames[mimeType] ?? 'Неизвестный формат'

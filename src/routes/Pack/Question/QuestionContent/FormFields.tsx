@@ -1,28 +1,32 @@
 import styles from './styles.module.scss'
-import {
-  FormikTextField,
-  FormikSelect,
-  FormikCheckbox,
-  FormikAutocomplete,
-} from 'components/FormikField'
-import { questionTypes } from '../../../../utils'
+import Accordion from '@mui/material/Accordion'
+import AccordionSummary from '@mui/material/AccordionSummary'
+import AccordionDetails from '@mui/material/AccordionDetails'
+import { MdExpandMore } from 'react-icons/md'
+import { FormikTextField, FormikSelect, FormikCheckbox } from 'components/FormikField'
+import InfoFields from 'components/InfoFields'
+import type { Info, ScenarioEvent } from 'types'
+import { isSecret, questionTypes } from 'utils'
 import {
   questionPriceHint,
   questionTypesHint,
   realPriceHint,
   realPriceStepperHint,
+  realPriceTypeHint,
   realThemeHint,
-  bagcatRealPriceTypeHint,
 } from './hints'
 import type { QuestionFormik } from './validation'
+import AnswerFields from './AnswerFields'
 import WithHint from './WithHint'
 
 interface Props {
   formik: QuestionFormik
   submitting: boolean
+  scenario: ScenarioEvent[]
 }
 
-export default function FormFields({ formik, submitting }: Props) {
+export default function FormFields({ formik, submitting, scenario }: Props) {
+  const { values } = formik
   const fieldProps = {
     formik,
     disabled: submitting,
@@ -31,60 +35,46 @@ export default function FormFields({ formik, submitting }: Props) {
   const numberFieldProps = {
     ...fieldProps,
     type: 'number',
-    InputProps: { inputProps: { min: 0, max: 4294967295 } },
+    slotProps: { htmlInput: { min: 0, max: 2147483647 } },
+  }
+
+  const handleChangeInfo = (info: Info) => {
+    formik.setFieldValue('info', info)
+    formik.setTouched({ ...formik.touched, info: {} } as typeof formik.touched)
   }
 
   return (
     <>
       <div className={styles.topRow}>
-        <div className={styles.answersSection}>
-          <FormikAutocomplete
-            name='correctAnswers'
-            formik={formik}
-            label='Правильные ответы'
-            disabled={submitting}
-          />
-          <FormikAutocomplete
-            name='incorrectAnswers'
-            formik={formik}
-            label='Неправильные ответы (необязательно)'
-            disabled={submitting}
-          />
-        </div>
+        {values.type !== 'secretNoQuestion' && (
+          <AnswerFields formik={formik} submitting={submitting} scenario={scenario} />
+        )}
         <div className={styles.rightSection}>
           <WithHint hint={questionPriceHint}>
             <FormikTextField name='price' label='Стоимость' {...numberFieldProps} />
           </WithHint>
           <WithHint hint={questionTypesHint}>
-            <FormikSelect name='type' label='Тип вопроса' options={questionTypes} {...fieldProps} />
+            <FormikSelect
+              name='type'
+              label='Тип вопроса'
+              options={{ [values.type]: values.type, ...questionTypes }}
+              {...fieldProps}
+            />
           </WithHint>
         </div>
       </div>
 
-      {formik.values.type === 'cat' && (
-        <>
-          <WithHint hint={realPriceHint}>
-            <FormikTextField
-              name='realprice'
-              label='Настоящая стоимость вопроса'
-              {...numberFieldProps}
-            />
-          </WithHint>
-          <WithHint hint={realThemeHint}>
-            <FormikTextField name='realtheme' label='Настоящая тема вопроса' {...fieldProps} />
-          </WithHint>
-        </>
-      )}
-      {formik.values.type === 'bagcat' && (
+      {isSecret(values.type) && (
         <>
           <WithHint hint={realThemeHint}>
             <FormikTextField name='realtheme' label='Настоящая тема вопроса' {...fieldProps} />
           </WithHint>
-          <WithHint hint={bagcatRealPriceTypeHint}>
+          <WithHint hint={realPriceTypeHint}>
             <FormikSelect
               name='questionPriceType'
               label='Как определяется стоимость вопроса'
               options={{
+                nominal: 'Как в таблице раунда',
                 fixed: 'Фиксирована вами',
                 minMax: 'Выбором игрока из минимума и максимума стоимостей вопросов в раунде',
                 byPlayer: 'Игроком в фиксированном вами интервале и шагом',
@@ -92,7 +82,7 @@ export default function FormFields({ formik, submitting }: Props) {
               {...fieldProps}
             />
           </WithHint>
-          {formik.values.questionPriceType === 'fixed' && (
+          {values.questionPriceType === 'fixed' && (
             <WithHint hint={realPriceHint}>
               <FormikTextField
                 name='realprice'
@@ -101,7 +91,7 @@ export default function FormFields({ formik, submitting }: Props) {
               />
             </WithHint>
           )}
-          {formik.values.questionPriceType === 'byPlayer' && (
+          {values.questionPriceType === 'byPlayer' && (
             <WithHint hint={realPriceStepperHint}>
               <div className={styles.grouped}>
                 <FormikTextField name='realpriceFrom' label='От' {...numberFieldProps} />
@@ -110,32 +100,18 @@ export default function FormFields({ formik, submitting }: Props) {
               </div>
             </WithHint>
           )}
-        </>
-      )}
-      {formik.values.type === 'bagcat' && (
-        <>
           <FormikCheckbox name='transferToSelf' label='Можно отдать вопрос себе' {...fieldProps} />
-          <WithHint
-            hint={
-              <p>
-                Если выбран вариант <b>Никогда</b>, то вопрос не задаётся, игроку просто
-                перечисляется его стоимость
-              </p>
-            }
-          >
-            <FormikSelect
-              name='detailsDisclosure'
-              label='Когда узнается стоимость и тема'
-              options={{
-                before: 'До передачи вопроса',
-                after: 'После передачи вопроса',
-                never: 'Никогда',
-              }}
-              {...fieldProps}
-            />
-          </WithHint>
         </>
       )}
+
+      <Accordion>
+        <AccordionSummary expandIcon={<MdExpandMore />}>
+          Комментарии, авторы и источники
+        </AccordionSummary>
+        <AccordionDetails>
+          <InfoFields value={values.info} onChange={handleChangeInfo} />
+        </AccordionDetails>
+      </Accordion>
     </>
   )
 }

@@ -15,15 +15,12 @@ import {
   MdShortText,
   MdRecordVoiceOver,
   MdFlag,
+  MdCode,
   MdUnfoldMore,
   MdUnfoldLess,
 } from 'react-icons/md'
 import { reorder } from 'utils'
-import type {
-  ScenarioEvent as ScenarioEventData,
-  ScenarioEventData as EventContent,
-  ScenarioEventType,
-} from 'types'
+import type { ScenarioEvent as ScenarioEventData, Placement, ScenarioEventType } from 'types'
 import { scenarioHint } from './hints'
 import WithHint from './WithHint'
 import { useAppDispatch, usePack } from 'store/hooks'
@@ -95,6 +92,8 @@ const Scenario = React.forwardRef<ScenarioHandle, Props>(
           currentPack.rounds[roundIdx].themes[Number(params.themeIndex) - 1].questions
         const question = questions.find(({ price }) => price === Number(questionPrice))
         if (!question) return
+        // Saving updates the pack and runs this effect again
+        if (JSON.stringify(question.scenario) === JSON.stringify(scenario)) return
         question.scenario = scenario
         await saveLocalPack(currentPack)
         dispatch(loadPack(currentPack))
@@ -130,8 +129,8 @@ const Scenario = React.forwardRef<ScenarioHandle, Props>(
       setScenario(items)
     }
 
-    const handleAddEvent = (eventType: ScenarioEventType) => {
-      setScenario([...scenario, { _id: uuidv4(), type: eventType, duration: 3, data: {} }])
+    const handleAddEvent = (type: ScenarioEventType, placement: Placement = 'screen') => {
+      setScenario([...scenario, { _id: uuidv4(), type, placement, waitForFinish: true, data: {} }])
     }
 
     const handleDelete = (index: number) => {
@@ -140,16 +139,8 @@ const Scenario = React.forwardRef<ScenarioHandle, Props>(
       setScenario(newScenario)
     }
 
-    const handleChangeDuration = (index: number, value: number) => {
-      const newScenario = [...scenario]
-      newScenario[index] = { ...newScenario[index], duration: value }
-      setScenario(newScenario)
-    }
-
-    const handleChangeData = (index: number, data: EventContent) => {
-      const newScenario = [...scenario]
-      newScenario[index] = { ...newScenario[index], data }
-      setScenario(newScenario)
+    const handleChange = (index: number, patch: Partial<ScenarioEventData>) => {
+      setScenario(scenario.map((event, i) => (i === index ? { ...event, ...patch } : event)))
     }
 
     return (
@@ -179,7 +170,7 @@ const Scenario = React.forwardRef<ScenarioHandle, Props>(
             <Button
               variant='contained'
               startIcon={<MdRecordVoiceOver />}
-              onClick={() => handleAddEvent('say')}
+              onClick={() => handleAddEvent('text', 'replic')}
               sx={{ backgroundColor: '#9c27b0', '&:hover': { backgroundColor: '#7b1fa2' } }}
             >
               Слово ведущего
@@ -195,7 +186,7 @@ const Scenario = React.forwardRef<ScenarioHandle, Props>(
             <Button
               variant='contained'
               startIcon={<MdMusicNote />}
-              onClick={() => handleAddEvent('voice')}
+              onClick={() => handleAddEvent('audio', 'background')}
               sx={{ backgroundColor: '#ff9800', '&:hover': { backgroundColor: '#f57c00' } }}
             >
               Аудио
@@ -207,6 +198,14 @@ const Scenario = React.forwardRef<ScenarioHandle, Props>(
               sx={{ backgroundColor: '#f44336', '&:hover': { backgroundColor: '#d32f2f' } }}
             >
               Видео
+            </Button>
+            <Button
+              variant='contained'
+              startIcon={<MdCode />}
+              onClick={() => handleAddEvent('html')}
+              sx={{ backgroundColor: '#607d8b', '&:hover': { backgroundColor: '#455a64' } }}
+            >
+              HTML
             </Button>
             <Button
               variant='outlined'
@@ -223,9 +222,7 @@ const Scenario = React.forwardRef<ScenarioHandle, Props>(
           list={scenario}
           draggableProps={{
             onDelete: handleDelete,
-            onChangeDuration: handleChangeDuration,
-            onChangeData: handleChangeData,
-            scenario,
+            onChange: handleChange,
             expandAll,
           }}
           noItemsLabel='Сценарий пуст'

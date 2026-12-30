@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import type { Pack, StoredFile } from 'types'
+import { upgradePack } from './upgradePack'
 
 type Database = Dexie & {
   packs: Table<Pack, string>
@@ -11,7 +12,7 @@ export const init = () => {
   db.version(1).stores({
     packs: [
       'uuid',
-      // also: name, version, over18, date, publisher, difficulty, logo, language, tags, authors, comment
+      // also: name, version, restriction, date, publisher, difficulty, logo, language, tags, authors, comment
     ].join(', '),
     files: [
       'fileURI',
@@ -34,5 +35,16 @@ export const init = () => {
       '[packUUID+url]',
     ].join(', '),
   })
+  // Packs switched to the model of version 5 of the .siq format
+  db.version(3)
+    .stores({})
+    .upgrade(transaction =>
+      transaction
+        .table('packs')
+        .toCollection()
+        .modify((pack, ref) => {
+          ref.value = upgradePack(pack)
+        })
+    )
   return db
 }

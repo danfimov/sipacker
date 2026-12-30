@@ -21,7 +21,7 @@ Import packs by URL|✅|❌
 Instant image compression|✅|❌
 sigame.ru integration|⏳|❌
 Works offline|✅|✅
-Import and export .siq pack files|✅|✅
+Import and export .siq pack files (format version 5)|✅|✅
 All question types supported|✅|✅
 Text, audio, and video file support|✅|✅
 External resource support|✅|✅
@@ -42,7 +42,6 @@ Total media storage limit|250 MB (up to 1 GB<sup>3</sup>)|Unlimited
 ### Prerequisites
 
 - [Bun](https://bun.sh) 1.4+
-- Node.js 22.13+
 
 ### Development
 

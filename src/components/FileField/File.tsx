@@ -1,6 +1,7 @@
 import React from 'react'
 import styles from './styles.module.scss'
 import { generateWaveform } from 'utils'
+import unknownFileType from 'assets/unknownFileType.svg'
 import useSize from '@react-hook/size'
 import type { FileType } from 'types'
 
@@ -21,6 +22,7 @@ const types: Record<FileType, React.ComponentType<Props>> = {
   image: Image,
   audio: Audio,
   video: Video,
+  html: Html,
 }
 
 export default function File(props: Props) {
@@ -44,6 +46,15 @@ function Image(props: Props) {
         style={{ pointerEvents: 'none' }}
       />
     </div>
+  )
+}
+
+/** Pages from packs are not trusted, so they are never rendered */
+function Html(props: Props) {
+  return (
+    <button type='button' onClick={props.onClick} className={styles.file}>
+      <img src={unknownFileType} alt={`HTML-страница ${props.src.name}`} />
+    </button>
   )
 }
 

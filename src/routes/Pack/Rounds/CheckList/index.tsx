@@ -10,8 +10,8 @@ import {
   hasThemeInEachRound,
   has5ThemesInEachRound,
   hasAtLeast25Questions,
-  hasQuestionWithAuction,
-  hasQuestionWithBagCat,
+  hasQuestionWithStake,
+  hasSecretQuestion,
   hasScenarioInEachQuestion,
 } from 'utils'
 
@@ -51,8 +51,8 @@ function CheckList() {
       { name: 'Добавить теги пака', link: '/pack/%packUUID%/settings/', done: Boolean(pack.tags) },
       { name: 'Добавить не менее 5 тем в каждом раунде', done: has5ThemesInEachRound(pack) },
       { name: 'Добавить не менее 25 вопросов всего', done: hasAtLeast25Questions(pack) },
-      { name: 'Добавить вопрос со ставкой', done: hasQuestionWithAuction(pack) },
-      { name: 'Добавить вопрос Кот в мешке', done: hasQuestionWithBagCat(pack) },
+      { name: 'Добавить вопрос со ставкой', done: hasQuestionWithStake(pack) },
+      { name: 'Добавить вопрос с секретом', done: hasSecretQuestion(pack) },
       { name: 'Сжать файлы, чтобы размер каждого был менее 1 МБ' },
     ],
   }

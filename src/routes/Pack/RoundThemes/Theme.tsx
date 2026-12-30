@@ -10,6 +10,7 @@ import AccordionSummary from '@mui/material/AccordionSummary'
 import AccordionDetails from '@mui/material/AccordionDetails'
 import TextField from '@mui/material/TextField'
 import ClickIsolator from 'components/ClickIsolator'
+import InfoDialog from 'components/InfoDialog'
 import Handle from 'components/ItemsList/Handle'
 import DeleteConfirmationDialog, {
   type DeleteConfirmationDialogHandle,
@@ -20,7 +21,7 @@ interface Props extends ListItemProps<ThemeData> {
   expandId?: string
   setExpand: (draggableId?: string) => void
   handleRemoveTheme: (index: number) => void
-  handleChangeThemeName: (index: number, name: string) => void
+  handleChangeTheme: (index: number, patch: Partial<ThemeData>) => void
 }
 
 function Theme(props: Props) {
@@ -39,7 +40,7 @@ function Theme(props: Props) {
   const handleChangeThemeName = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newThemeName = e.target.value
     setThemeName(newThemeName)
-    props.handleChangeThemeName(props.index, newThemeName)
+    props.handleChangeTheme(props.index, { name: newThemeName })
   }
 
   return (
@@ -61,6 +62,13 @@ function Theme(props: Props) {
                     onChange={handleChangeThemeName}
                     size='small'
                     fullWidth
+                  />
+                </ClickIsolator>
+                <ClickIsolator>
+                  <InfoDialog
+                    title='Настройки темы'
+                    value={theme}
+                    onSave={({ info }) => props.handleChangeTheme(props.index, { info })}
                   />
                 </ClickIsolator>
                 <ClickIsolator>

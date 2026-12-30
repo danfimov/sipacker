@@ -5,11 +5,12 @@ import drawTransparentPattern from 'checkerboardjs'
 import type { FileType, LocalFile, RemoteFile, UrlFileInfo } from 'types'
 
 export const mimeTypes: Record<FileType, string[]> = {
-  image: ['image/png', 'image/jpeg', 'image/gif'],
+  image: ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif'],
   audio: ['audio/mpeg', 'audio/wav', 'audio/ogg'],
   video: ['video/mp4'],
+  html: ['text/html'],
 }
-export const allowedFileTypes = [...mimeTypes.image, ...mimeTypes.audio, ...mimeTypes.video]
+export const allowedFileTypes = Object.values(mimeTypes).flat()
 
 /** Storage file type for a mime type */
 function getFileType(mimeType: string) {

@@ -56,7 +56,7 @@ export function FormikTextField<V extends FormikValues>(
   return (
     <TextField
       name={name}
-      value={formik.values[name]}
+      value={formik.values[name] ?? ''}
       onChange={handleChange}
       {...formikMuiErrors({ formik, name })}
       {...fieldProps}
@@ -134,6 +134,7 @@ export function FormikSelect<V extends FormikValues>(
   props: SimpleFieldProps<V> & { options: Record<string, string> }
 ) {
   const { formik, name, options, ...field } = props
+  const labelId = React.useId()
   const error = { error: Boolean(getError({ formik, name })) }
 
   const handleChange = (e: SelectChangeEvent) => {
@@ -143,8 +144,17 @@ export function FormikSelect<V extends FormikValues>(
 
   return (
     <FormControl fullWidth>
-      <InputLabel {...error}>{props.label}</InputLabel>
-      <Select {...field} name={name} value={formik.values[name]} onChange={handleChange} {...error}>
+      <InputLabel id={labelId} {...error}>
+        {props.label}
+      </InputLabel>
+      <Select
+        {...field}
+        labelId={labelId}
+        name={name}
+        value={formik.values[name] ?? ''}
+        onChange={handleChange}
+        {...error}
+      >
         {Object.entries(options).map(([id, label]) => (
           <MenuItem value={id} key={id}>
             {label}
@@ -159,14 +169,17 @@ export function FormikSelect<V extends FormikValues>(
 export function FormikCheckbox<V extends FormikValues>(props: SimpleFieldProps<V>) {
   const { formik, name, ...field } = props
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    formik.handleChange(e)
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    // handleChange turns a missing value into an array
+    formik.setFieldValue(name, e.target.checked)
     touch({ formik, name })
   }
 
   return (
     <FormControlLabel
-      control={<Checkbox name={name} checked={formik.values[name]} onChange={handleChange} />}
+      control={
+        <Checkbox name={name} checked={formik.values[name] ?? false} onChange={handleChange} />
+      }
       {...field}
     />
   )

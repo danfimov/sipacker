@@ -16,21 +16,24 @@ Pack state (stored in Redux + persisted to IndexedDB via `localPacks.ts`):
 
 ```
 pack {
-  uuid, name, version, over18, date, publisher, difficulty,
-  logo (fileURI), language, tags[], authors[], comment,
+  uuid, name, version (always 5), restriction, date, publisher, contactUri, difficulty,
+  logo (fileURI), language, tags[], authors[], sources[], comment, showmanComments, global (raw XML),
   rounds: [
     {
-      name,
+      name, type (undefined | 'final'), info,
       themes: [
         {
-          name,
+          name, info,
           questions: [
             {
-              price, type ('simple'|'auction'|'cat'|'bagcat'|'sponsored'),
-              scenario: [ { type, duration, data: { text|imageField|audioField|videoField|say } } ],
+              price (-1: empty cell),
+              type ('simple'|'stake'|'stakeAll'|'secret'|'secretPublicPrice'|'secretNoQuestion'|'noRisk'|'forAll'|custom),
+              scenario: [ { type ('text'|'image'|'audio'|'video'|'html'|'marker'), placement, duration, waitForFinish, data: { text|file } } ],
               correctAnswers[], incorrectAnswers[],
-              // type-specific: realtheme, realprice, realpriceFrom, realpriceTo, realpriceStep,
-              //                questionPriceType, transferToSelf, detailsDisclosure
+              answerType ('select'|'number'|'point'|'client'), answerOptions[], answerDeviation, answerDuration, completionMode,
+              // secret types: realtheme, questionPriceType, realprice, realpriceFrom, realpriceTo, realpriceStep, transferToSelf
+              info: { authors[], sources[], comments, showmanComments },
+              // script, extraParams: raw XML the editor does not understand, exported unchanged
             }
           ]
         }
@@ -39,6 +42,8 @@ pack {
   ]
 }
 ```
+
+Scenario events after the `marker` are the `answer` parameter of the format. Packs saved before the switch to version 5 are converted by `localStorage/upgradePack.ts` in the Dexie `version(3)` upgrade.
 
 Files are stored separately in IndexedDB (`files` table), keyed by `fileURI` (a UUID), with fields: `type`, `hash`, `packUUID`, `addedAt`, `filename`, `blob`.
 
@@ -53,6 +58,8 @@ Files are stored separately in IndexedDB (`files` table), keyed by `fileURI` (a 
 | `hasQuestionInEachTheme(pack)` | Validation helper |
 | `hasThemeInEachRound(pack)` | Validation helper |
 | `has5ThemesInEachRound(pack)` | Checklist helper |
+| `sortQuestions(questions)` | Sort by price, empty cells keep their positions |
+| `isSecret(type)` | Whether the question type has its own theme and price |
 | `hasAtLeast25Questions(pack)` | Checklist helper |
 | `hasScenarioInEachQuestion(pack)` | Validation helper |
 | `filesize(size)` | Format bytes with Russian unit symbols (uses filesize v10) |
@@ -91,9 +98,12 @@ store {
 
 ## Pack Generation & Parsing
 
-- **`localStorage/packGenerator/index.ts`** — `generate(pack)` serializes Redux pack state into a `.siq` ZIP (JSZip), validates it via `check(pack)`, and resolves all file references. `check(pack)` returns an array of human-readable error strings.
-- **`localStorage/packGenerator/parser.ts`** — `parse(blob)` reads a `.siq` ZIP and returns a pack state object compatible with Redux.
-- **`localStorage/packGenerator/fileResolver.ts`** — Maps `fileURI` references to paths inside the ZIP (`Images/`, `Audio/`, `Video/`), using transliteration for filenames.
+The editor exports only version 5 of the format ([spec](https://github.com/VladimirKhil/SI/wiki/SIQ-file-format-version-5), [XSD](https://github.com/VladimirKhil/SI/blob/master/assets/siq_5.xsd)) and imports versions 3–5.
+
+- **`localStorage/packGenerator/index.ts`** — `generate(pack)` serializes a pack into a `.siq` ZIP (JSZip) and resolves all file references. `check(pack)` returns an array of human-readable error strings.
+- **`localStorage/packGenerator/parser.ts`** — `parse(blob)` reads a `.siq` ZIP and saves the pack. `parseQuestionV4` handles the old structure (`scenario`/`atom`), `parseQuestionV5` the new one (`params`/`item`).
+- **`localStorage/packGenerator/xml.ts`** — XML helpers and `toXml()`; `js2xml` from `xml-js` is not used because it corrupts quotes and ampersands.
+- **`localStorage/packGenerator/fileResolver.ts`** — Maps `fileURI` references to files inside the ZIP (`Images/`, `Audio/`, `Video/`, `Html/`).
 
 ---
 
@@ -128,6 +138,7 @@ Nested routes in Pack use relative paths with `<Routes>` and `<Route>` component
 
 ### Build & Tooling
 - **No Node.js polyfills:** `sax` (via `xml-js`) falls back when `stream` is missing; Vite's "externalized" message about it is harmless. Don't use `json2xml` from `xml-js` (needs `Buffer`)
+- **No Node.js needed:** `bunfig.toml` sets `run.bun = true`, so tools with a Node shebang (Vite, tsc, knip) run on Bun
 - **Overrides:** `overrides` in `package.json` pin patched transitive versions of `esbuild`, `glob`
 - **TypeScript:** `tsconfig.json` (src, `strict`) and `tsconfig.node.json` (`vite.config.ts`); `bun run typecheck`. Vite only strips types, so the CI runs typecheck separately
 - **Domain types:** `src/types.ts` (`Pack`, `Round`, `Theme`, `Question`, `ScenarioEvent`, `StoredFile`); import with `import type { ... } from 'types'`. Typings for untyped packages: `src/untyped-modules.d.ts`
@@ -163,6 +174,5 @@ Nested routes in Pack use relative paths with `<Routes>` and `<Route>` component
 ### Pack Format
 - `.siq` files are ZIP archives containing:
   - `content.xml` - Pack structure and questions
-  - `[Content_Types].xml` - MIME type definitions
-  - `Images/`, `Audio/`, `Video/` - Media files
-  - `Texts/` - Additional text resources
+  - `Images/`, `Audio/`, `Video/`, `Html/` - Media files
+  - `Texts/` - Shared authors and sources (version 4 only)

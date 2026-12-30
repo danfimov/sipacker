@@ -8,7 +8,6 @@ import {
   FormikTextField,
   FormikAutocomplete,
   FormikSelect,
-  FormikCheckbox,
   FormikSlider,
   FormikImageField,
 } from 'components/FormikField'
@@ -35,13 +34,18 @@ const validationSchema = yup.object({
   comment: yup.string(),
   tags: yup.array().ensure(),
   language: yup.string().required('Заполните поле язык'),
-  over18: yup.bool(),
+  restriction: yup.string(),
+  sources: yup.array().ensure(),
+  showmanComments: yup.string(),
 })
 
 const removeDuplicates = (cur: string, i: number, array: string[]) =>
   !array.slice(0, i).some(value => value.toUpperCase() === cur.toUpperCase())
 
-type SettingsValues = Omit<Pack, 'uuid' | 'version' | 'creationTime' | 'date' | 'rounds'>
+type SettingsValues = Omit<
+  Pack,
+  'uuid' | 'version' | 'creationTime' | 'date' | 'rounds' | 'global' | 'contactUri'
+>
 
 /** Response of https://sigame.ru/api/tags */
 interface TagsResponse {
@@ -134,10 +138,31 @@ function Settings() {
           label='Теги (необязательно)'
           disabled={submitting}
         />
-        <FormikCheckbox
-          name='over18'
+        <FormikAutocomplete
+          name='sources'
           formik={formik}
-          label='Добавить метку 18+'
+          label='Источники (необязательно)'
+          disabled={submitting}
+        />
+        <FormikTextField
+          name='showmanComments'
+          formik={formik}
+          label='Комментарий для ведущего (необязательно)'
+          disabled={submitting}
+        />
+        <FormikSelect
+          name='restriction'
+          formik={formik}
+          label='Возрастное ограничение'
+          options={{
+            ...(pack.restriction && { [pack.restriction]: pack.restriction }),
+            '': 'Не указано',
+            '0+': '0+',
+            '6+': '6+',
+            '12+': '12+',
+            '16+': '16+',
+            '18+': '18+',
+          }}
           disabled={submitting}
         />
         <Button

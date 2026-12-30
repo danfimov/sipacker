@@ -61,6 +61,10 @@ export default function File(props: Props) {
         })
         break
 
+      case 'html':
+        setPreviewSrc(unknownFileType)
+        break
+
       case 'image':
       case 'video':
         setPreviewSrc(fileSrc)

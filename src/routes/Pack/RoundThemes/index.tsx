@@ -11,6 +11,7 @@ import type { Round, Theme } from 'types'
 import RoundTable from './RoundTable'
 import ThemesEditing from './ThemesEditing'
 import EditingToolbar from 'components/EditingToolbar'
+import InfoDialog from 'components/InfoDialog'
 import { loadPack } from 'store/packSlice'
 
 function RoundThemes() {
@@ -38,10 +39,17 @@ function RoundThemes() {
     updateThemes(items)
   }
 
-  const updateThemes = async (items: Theme[]) => {
+  const updateThemes = (items: Theme[]) => {
     setThemes(items)
+    return updateRound({ themes: items })
+  }
+
+  const handleSaveSettings = ({ type, info }: Pick<Round, 'type' | 'info'>) =>
+    updateRound({ type, info })
+
+  const updateRound = async (patch: Partial<Round>) => {
     const newPack = clone(pack)
-    newPack.rounds[roundIndex - 1].themes = items
+    Object.assign(newPack.rounds[roundIndex - 1], patch)
     await saveLocalPack(newPack)
     dispatch(loadPack(newPack))
   }
@@ -52,10 +60,8 @@ function RoundThemes() {
     updateThemes(roundThemes)
   }
 
-  const handleChangeThemeName = (index: number, newName: string) => {
-    const roundThemes = [...themes]
-    roundThemes[index] = { ...roundThemes[index], name: newName }
-    updateThemes(roundThemes)
+  const handleChangeTheme = (index: number, patch: Partial<Theme>) => {
+    updateThemes(themes.map((theme, i) => (i === index ? { ...theme, ...patch } : theme)))
   }
 
   React.useEffect(() => {
@@ -71,7 +77,9 @@ function RoundThemes() {
         onSwitch={() => setEditing(!editing)}
         editing={editing}
         heading={`Темы и вопросы раунда ${round.name}`}
-      />
+      >
+        <InfoDialog title='Настройки раунда' value={round} withType onSave={handleSaveSettings} />
+      </EditingToolbar>
       {themes.length && !editing ? (
         <RoundTable themes={themes} />
       ) : (
@@ -82,7 +90,7 @@ function RoundThemes() {
           setExpand={setExpand}
           handleAddTheme={handleAddTheme}
           handleRemoveTheme={handleRemoveTheme}
-          handleChangeThemeName={handleChangeThemeName}
+          handleChangeTheme={handleChangeTheme}
         />
       )}
     </div>

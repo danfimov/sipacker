@@ -1,5 +1,5 @@
 import React from 'react'
-import type { QuestionType, Theme } from 'types'
+import type { Theme } from 'types'
 import styles from './styles.module.scss'
 import TableContainer from '@mui/material/TableContainer'
 import Table from '@mui/material/Table'
@@ -9,7 +9,7 @@ import TableRow from '@mui/material/TableRow'
 import TableCell from '@mui/material/TableCell'
 import { MdImage, MdDone, MdMusicNote, MdVideocam, MdAdd, MdDelete } from 'react-icons/md'
 import { useNavigate, useParams } from 'react-router'
-import { questionTypes } from 'utils'
+import { emptyPrice, questionTypeName, sortQuestions } from 'utils'
 import Typography from '@mui/material/Typography'
 import DeleteConfirmationDialog, {
   type DeleteConfirmationDialogHandle,
@@ -27,9 +27,9 @@ function ItemContent(props: Props) {
   const confirmationDialogRef = React.useRef<DeleteConfirmationDialogHandle>(null)
   const contextMenuActions = React.useContext(ContextMenuActions)
 
-  const sortedQuestions = [...props.theme.questions].sort((a, b) => a.price - b.price)
-
-  const questionType = (type: QuestionType) => questionTypes[type] || type
+  const sortedQuestions = sortQuestions(
+    props.theme.questions.filter(({ price }) => price !== emptyPrice)
+  )
 
   const questionURL = `/pack/${params.packUUID}/rounds/${params.roundIndex}/themes/${props.themeIndex + 1}/questions`
   const handleOpenQuestion = (price: number) => () => navigate(`${questionURL}/${price}`)
@@ -102,12 +102,12 @@ function ItemContent(props: Props) {
                       </React.Fragment>
                     ))}
                   </Cell>
-                  <Cell wp={3}>{questionType(question.type)}</Cell>
+                  <Cell wp={3}>{questionTypeName(question.type)}</Cell>
                   <Cell wp={1}>
                     {question.scenario?.some(({ type }) => type === 'image') && <MdDone />}
                   </Cell>
                   <Cell wp={1}>
-                    {question.scenario?.some(({ type }) => type === 'voice') && <MdDone />}
+                    {question.scenario?.some(({ type }) => type === 'audio') && <MdDone />}
                   </Cell>
                   <Cell wp={1}>
                     {question.scenario?.some(({ type }) => type === 'video') && <MdDone />}
