@@ -17,7 +17,7 @@ openssl x509 -req -CA existing/SIPackerCA.cer -CAkey existing/SIPackerCA.pvk -in
 
 6. Включаем сервер
 cd ../build
-http-server -S -C ../keys/existing/SIPackerLocalhost.cer -K ../keys/existing/SIPackerLocalhost.pvk
+bunx http-server -S -C ../keys/existing/SIPackerLocalhost.cer -K ../keys/existing/SIPackerLocalhost.pvk
 
 7. Устанавливаем сертификат existing/SIPackerCA.cer в ОС и ставим в настройках ключей доверие ему
 

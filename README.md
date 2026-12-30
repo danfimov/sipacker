@@ -41,14 +41,14 @@ Total media storage limit|250 MB (up to 1 GB<sup>3</sup>)|Unlimited
 
 ### Prerequisites
 
-- Node.js 18+
-- npm 9+
+- [Bun](https://bun.sh) 1.4+
+- Node.js 22.13+
 
 ### Development
 
 ```sh
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
 The dev server starts at http://localhost:3000 with hot module replacement enabled.
@@ -56,13 +56,13 @@ The dev server starts at http://localhost:3000 with hot module replacement enabl
 ### Production build
 
 ```sh
-npm run build
+bun run build
 ```
 
 Output is written to the `build/` directory. To preview the production build locally:
 
 ```sh
-npm run preview
+bun run preview
 ```
 
 ### Building with a URL base path
@@ -70,7 +70,7 @@ npm run preview
 If the app is served from a subdirectory (e.g. GitHub Pages), set `VITE_BASE_PATH`:
 
 ```sh
-VITE_BASE_PATH=/SIPacker npm run build
+VITE_BASE_PATH=/SIPacker bun run build
 ```
 
 ## Running with a fake domain and self-signed certificate
