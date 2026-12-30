@@ -135,6 +135,8 @@ export function FormikSelect<V extends FormikValues>(
 ) {
   const { formik, name, options, ...field } = props
   const labelId = React.useId()
+  // MUI hides the label of an option with an empty value by default
+  const emptyOption = '' in options ? { displayEmpty: true, notched: true } : {}
   const error = { error: Boolean(getError({ formik, name })) }
 
   const handleChange = (e: SelectChangeEvent) => {
@@ -144,12 +146,13 @@ export function FormikSelect<V extends FormikValues>(
 
   return (
     <FormControl fullWidth>
-      <InputLabel id={labelId} {...error}>
+      <InputLabel id={labelId} {...error} shrink={'' in options || undefined}>
         {props.label}
       </InputLabel>
       <Select
         {...field}
         labelId={labelId}
+        {...emptyOption}
         name={name}
         value={formik.values[name] ?? ''}
         onChange={handleChange}

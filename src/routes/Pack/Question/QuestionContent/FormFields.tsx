@@ -109,7 +109,7 @@ export default function FormFields({ formik, submitting, scenario }: Props) {
           Комментарии, авторы и источники
         </AccordionSummary>
         <AccordionDetails>
-          <InfoFields value={values.info} onChange={handleChangeInfo} />
+          <InfoFields owner='question' value={values.info} onChange={handleChangeInfo} />
         </AccordionDetails>
       </Accordion>
     </>

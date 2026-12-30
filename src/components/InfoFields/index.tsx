@@ -4,12 +4,25 @@ import TextField from '@mui/material/TextField'
 import type { Info } from 'types'
 
 interface Props {
+  /** Defines when the game shows the comments */
+  owner: 'round' | 'theme' | 'question'
   value?: Info
   onChange: (info: Info) => void
 }
 
+const hints = {
+  round: 'Показывается в начале раунда',
+  theme: 'Показывается вместе с темой, до вопроса',
+  question: 'Показывается в конце вопроса, после правильного ответа',
+}
+const showmanHints = {
+  round: 'Сохраняется в паке, но во время игры не показывается',
+  theme: 'Сохраняется в паке, но во время игры не показывается',
+  question: 'Ведущий видит его в начале вопроса',
+}
+
 /** Authors, sources and comments of a round, theme or question */
-export default function InfoFields({ value = {}, onChange }: Props) {
+export default function InfoFields({ owner, value = {}, onChange }: Props) {
   const list = (name: 'authors' | 'sources', label: string) => (
     <Autocomplete
       multiple
@@ -23,9 +36,10 @@ export default function InfoFields({ value = {}, onChange }: Props) {
       )}
     />
   )
-  const comment = (name: 'comments' | 'showmanComments', label: string) => (
+  const comment = (name: 'comments' | 'showmanComments', label: string, hint: string) => (
     <TextField
       label={label}
+      helperText={hint}
       value={value[name] ?? ''}
       onChange={e => onChange({ ...value, [name]: e.target.value })}
       multiline
@@ -35,8 +49,8 @@ export default function InfoFields({ value = {}, onChange }: Props) {
 
   return (
     <div className={styles.fields}>
-      {comment('comments', 'Комментарий для игроков')}
-      {comment('showmanComments', 'Комментарий для ведущего')}
+      {comment('comments', 'Комментарий для игроков', hints[owner])}
+      {comment('showmanComments', 'Комментарий для ведущего', showmanHints[owner])}
       {list('authors', 'Авторы')}
       {list('sources', 'Источники')}
     </div>
